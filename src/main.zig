@@ -2,7 +2,7 @@ const std = @import("std");
 const rl = @import("raylib");
 const rg = @import("raygui");
 const core = @import("core/manifest.zig");
-const dw = @import("core/donwloader.zig");
+const dw = @import("core/downloader.zig");
 const ui = @import("ui/state.zig");
 const zmcFs = @import("core/fs.zig");
 
@@ -14,17 +14,20 @@ pub fn main() !void {
     var fs_arena = std.heap.ArenaAllocator.init(gpa);
     defer fs_arena.deinit();
     const fs_alloc = fs_arena.allocator();
-
     var zms_file_system = try zmcFs.LauncherPath.init(fs_alloc);
     defer zms_file_system.deinit(fs_alloc);
     try zms_file_system.ensureDirs();
 
-    var dwn_arena = std.heap.ArenaAllocator.init(gpa);
-    defer dwn_arena.deinit();
-    const dwn_alloc = dwn_arena.allocator();
+    var http_client = std.http.Client{ .allocator = gpa };
+    defer http_client.deinit();
 
-    var dwn_man = try dw.DownloadManager.init(dwn_alloc, &zms_file_system, 5);
-    defer dwn_man.deinit(dwn_alloc);
+    std.log.debug("downloading file\n", .{});
+    var task = dw.DownloadTask{ .url = "https://piston-data.mojang.com/v1/objects/ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd/client.jar", .sha1 = "ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd", .size = 31152600, .destination_path = try std.fs.path.join(gpa, &.{ zms_file_system.versions_dir, "foo.jar" }) };
+    defer task.deinit(gpa);
+
+    try task.downloadToDest(&http_client);
+
+    std.log.debug("file finished writing\n", .{});
 
     const screenWidth = 800;
     const screenHeight = 600;
