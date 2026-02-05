@@ -1,9 +1,9 @@
 const std = @import("std");
-const rl = @import("raylib");
-const rg = @import("raygui");
+// const rl = @import("raylib");
+// const rg = @import("raygui");
 const core = @import("core/manifest.zig");
 const dw = @import("core/downloader.zig");
-const ui = @import("ui/state.zig");
+// const ui = @import("ui/state.zig");
 const zmcFs = @import("core/fs.zig");
 
 pub fn main() !void {
@@ -26,24 +26,23 @@ pub fn main() !void {
     defer task.deinit(gpa);
 
     try task.downloadToDest(&http_client);
-
     std.log.debug("file finished writing\n", .{});
 
-    const screenWidth = 800;
-    const screenHeight = 600;
-
-    rl.initWindow(screenWidth, screenHeight, "zlauncher");
-    defer rl.closeWindow();
-
-    rl.setTargetFPS(60);
-
-    while (!rl.windowShouldClose()) {
-        rl.beginDrawing();
-        defer rl.endDrawing();
-
-        rl.clearBackground(.ray_white);
-        if (rg.button(.{ .x = 100, .y = 100, .width = 60, .height = 40 }, "mojang stuff\n")) {
-            try core.getManifest(gpa);
-        }
-    }
+    // const screenWidth = 800;
+    // const screenHeight = 600;
+    //
+    // rl.initWindow(screenWidth, screenHeight, "zlauncher");
+    // defer rl.closeWindow();
+    //
+    // rl.setTargetFPS(60);
+    //
+    // while (!rl.windowShouldClose()) {
+    //     rl.beginDrawing();
+    //     defer rl.endDrawing();
+    //
+    //     rl.clearBackground(.ray_white);
+    //     if (rg.button(.{ .x = 100, .y = 100, .width = 60, .height = 40 }, "mojang stuff\n")) {
+    //         try core.getManifest(gpa);
+    //     }
+    // }
 }
