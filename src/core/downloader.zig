@@ -1,10 +1,10 @@
 const std = @import("std");
-const deque = @import("../util/types.zig").Deque;
+const deque = @import("../util/deque.zig").Deque;
 
 pub const DownloadTask = struct {
     url: []const u8,
     size: u64,
-    sha1: []const u8,
+    sha1: [20]u8,
     destination_path: []const u8,
 
     pub fn deinit(self: *DownloadTask, allocator: std.mem.Allocator) void {
@@ -37,50 +37,46 @@ pub const DownloadTask = struct {
         var final_hash_hex: [20]u8 = undefined;
         hashed.hasher.final(&final_hash_hex);
 
-        std.log.debug("{s}", .{&final_hash_hex});
-
-        var hash_bytes: [20]u8 = undefined;
-        _ = try std.fmt.hexToBytes(&hash_bytes, self.sha1);
-
-        if (std.mem.eql(u8, &hash_bytes, &final_hash_hex)) std.log.debug("hashes are the same", .{});
-        // var hex_buf: [40]u8 = undefined;
-        // const hex_str = try std.fmt.hexToBytes(&hex_buf, &final_hash_hex);
-        //
-        // if (!std.mem.eql(u8, hex_str, self.sha1)) {
-        //     std.log.debug("sha mismatch: found {s}, expected {s}", .{ &final_hash_hex, self.sha1 });
-        //     return error.UnverifiableDownload;
-        // }
+        if (!std.mem.eql(u8, &self.sha1, &final_hash_hex)) return error.UnverifiableDownload;
     }
 };
 
-pub const DownloadResult = struct {
-    task: DownloadTask,
-    success: bool = false,
-    download_err: ?[]const u8,
-};
-
-pub const DownloadManager = struct {
-    thread_pool: std.Thread.Pool,
-    mutex: std.Thread.Mutex,
-
-    pending: deque(DownloadTask),
-    in_progress: deque(DownloadTask),
-    completed: deque(DownloadResult),
-    failed: deque(DownloadResult),
-
-    pub fn init(alloctor: std.mem.Allocator) !DownloadManager {
-        return DownloadManager{
-            .pending = .initCapacity(alloctor, 16),
-            .in_progress = .initCapacity(alloctor, 4),
-            .completed = .initCapacity(alloctor, 16),
-            .failed = .empty,
-        };
-    }
-
-    pub fn deinit(self: *DownloadManager, allocator: std.mem.Allocator) void {
-        allocator.free(self.pending);
-        allocator.free(self.in_progress);
-        allocator.free(self.completed);
-        allocator.free(self.failed);
-    }
-};
+// pub const DownloadResult = struct {
+//     task: DownloadTask,
+//     success: bool = false,
+//     download_err: ?[]const u8,
+// };
+//
+// pub const DownloadManager = struct {
+//     pending: deque(DownloadTask),
+//     in_progress: deque(DownloadTask),
+//     completed: deque(DownloadResult),
+//     failed: deque(DownloadResult),
+//
+//     pub fn init(alloctor: std.mem.Allocator, concurrent_limit_buff: *[]DownloadTask) !DownloadManager {
+//         return DownloadManager{
+//             .pending = .initCapacity(alloctor, 16),
+//             .in_progress = .initBuffer(concurrent_limit_buff),
+//             .completed = .initCapacity(alloctor, 16),
+//             .failed = .empty,
+//         };
+//     }
+//
+//     pub fn deinit(self: *DownloadManager, allocator: std.mem.Allocator) void {
+//         self.pending.deinit(allocator);
+//         self.in_progress.deinit(allocator);
+//         self.completed.deinit(allocator);
+//         self.failed.deinit(allocator);
+//     }
+//
+//     pub fn queueTask(self: *DownloadManager, allocator: std.mem.Allocator, task: DownloadTask) !void {
+//         try self.pending.pushBack(allocator, task);
+//     }
+//
+//     pub fn queueDownload(self: *DownloadManager) !void {
+//         if (self.in_progress.len == self.in_progress.buffer.len) return;
+//         if (self.pending.popFront()) |first_task| {
+//             self.in_progress.pushBackAssumeCapacity(first_task);
+//         }
+//     }
+// };
